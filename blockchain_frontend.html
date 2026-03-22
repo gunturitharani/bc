@@ -1,0 +1,1015 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Blockchain Student Record System</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;700&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #0a0e1a;
+    --surface: #111827;
+    --surface2: #1a2235;
+    --border: #1e2d45;
+    --accent: #00d4ff;
+    --accent2: #7c3aed;
+    --accent3: #10b981;
+    --warn: #f59e0b;
+    --danger: #ef4444;
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --mono: 'Space Mono', monospace;
+    --sans: 'DM Sans', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* GRID BACKGROUND */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,212,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,212,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* TOP GLOW */
+  body::after {
+    content: '';
+    position: fixed;
+    top: -200px; left: 50%;
+    transform: translateX(-50%);
+    width: 800px; height: 400px;
+    background: radial-gradient(ellipse, rgba(0,212,255,0.08) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container { position: relative; z-index: 1; max-width: 1280px; margin: 0 auto; padding: 0 24px; }
+
+  /* HEADER */
+  header {
+    border-bottom: 1px solid var(--border);
+    padding: 20px 0;
+    background: rgba(10,14,26,0.9);
+    backdrop-filter: blur(20px);
+    position: sticky; top: 0; z-index: 100;
+  }
+
+  .header-inner {
+    display: flex; align-items: center; justify-content: space-between;
+  }
+
+  .logo {
+    display: flex; align-items: center; gap: 12px;
+  }
+
+  .logo-icon {
+    width: 40px; height: 40px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+  }
+
+  .logo-text {
+    font-family: var(--mono);
+    font-size: 14px;
+    color: var(--accent);
+    letter-spacing: 0.05em;
+  }
+
+  .logo-sub {
+    font-size: 11px;
+    color: var(--muted);
+    font-family: var(--mono);
+  }
+
+  .status-badge {
+    display: flex; align-items: center; gap: 8px;
+    padding: 6px 14px;
+    background: rgba(16,185,129,0.1);
+    border: 1px solid rgba(16,185,129,0.3);
+    border-radius: 100px;
+    font-size: 12px;
+    font-family: var(--mono);
+    color: var(--accent3);
+  }
+
+  .status-dot {
+    width: 6px; height: 6px;
+    background: var(--accent3);
+    border-radius: 50%;
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(1.4); }
+  }
+
+  /* STATS ROW */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    padding: 28px 0;
+  }
+
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.2s, transform 0.2s;
+  }
+
+  .stat-card:hover {
+    border-color: var(--accent);
+    transform: translateY(-2px);
+  }
+
+  .stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+  }
+
+  .stat-label { font-size: 11px; color: var(--muted); font-family: var(--mono); letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 8px; }
+  .stat-value { font-size: 32px; font-family: var(--mono); font-weight: 700; color: var(--accent); }
+  .stat-sub { font-size: 11px; color: var(--muted); margin-top: 4px; }
+
+  /* TABS */
+  .tabs {
+    display: flex; gap: 4px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 28px;
+  }
+
+  .tab {
+    padding: 12px 20px;
+    font-size: 13px;
+    font-family: var(--mono);
+    color: var(--muted);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: all 0.2s;
+    background: none; border-top: none; border-left: none; border-right: none;
+    letter-spacing: 0.03em;
+  }
+
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+  /* PANELS */
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  /* FORM */
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px;
+  }
+
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+  .form-group.full { grid-column: 1 / -1; }
+
+  label {
+    font-size: 11px;
+    font-family: var(--mono);
+    color: var(--muted);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  input, select {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-family: var(--sans);
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    width: 100%;
+  }
+
+  input:focus, select:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(0,212,255,0.1);
+  }
+
+  select option { background: var(--surface); }
+
+  .grade-row {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr auto;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .grades-container { display: flex; flex-direction: column; gap: 8px; }
+
+  .btn {
+    padding: 10px 20px;
+    border-radius: 8px;
+    border: none;
+    cursor: pointer;
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 700;
+    transition: all 0.2s;
+    letter-spacing: 0.03em;
+  }
+
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: #fff;
+  }
+
+  .btn-primary:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 8px 24px rgba(0,212,255,0.3);
+  }
+
+  .btn-primary:disabled {
+    opacity: 0.5; cursor: not-allowed; transform: none;
+  }
+
+  .btn-ghost {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+  }
+
+  .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+
+  .btn-danger {
+    background: rgba(239,68,68,0.1);
+    border: 1px solid rgba(239,68,68,0.3);
+    color: var(--danger);
+    padding: 6px 10px;
+  }
+
+  .btn-sm { padding: 6px 12px; font-size: 11px; }
+
+  .form-actions {
+    grid-column: 1 / -1;
+    display: flex; gap: 12px; justify-content: flex-end;
+    padding-top: 8px;
+    border-top: 1px solid var(--border);
+    margin-top: 8px;
+  }
+
+  /* STUDENT TABLE */
+  .table-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+  }
+
+  .table-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 20px 24px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .table-title { font-family: var(--mono); font-size: 14px; color: var(--accent); }
+
+  table { width: 100%; border-collapse: collapse; }
+
+  th {
+    padding: 12px 16px;
+    text-align: left;
+    font-size: 11px;
+    font-family: var(--mono);
+    color: var(--muted);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    border-bottom: 1px solid var(--border);
+    background: rgba(255,255,255,0.02);
+  }
+
+  td {
+    padding: 14px 16px;
+    font-size: 13px;
+    border-bottom: 1px solid rgba(30,45,69,0.5);
+    vertical-align: middle;
+  }
+
+  tr:last-child td { border-bottom: none; }
+
+  tr:hover td { background: rgba(0,212,255,0.03); }
+
+  .badge {
+    display: inline-flex; align-items: center;
+    padding: 3px 10px;
+    border-radius: 100px;
+    font-size: 11px;
+    font-family: var(--mono);
+    font-weight: 700;
+  }
+
+  .badge-green { background: rgba(16,185,129,0.1); color: var(--accent3); border: 1px solid rgba(16,185,129,0.2); }
+  .badge-blue { background: rgba(0,212,255,0.1); color: var(--accent); border: 1px solid rgba(0,212,255,0.2); }
+  .badge-purple { background: rgba(124,58,237,0.1); color: #a78bfa; border: 1px solid rgba(124,58,237,0.2); }
+  .badge-warn { background: rgba(245,158,11,0.1); color: var(--warn); border: 1px solid rgba(245,158,11,0.2); }
+
+  .hash-cell {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  /* BLOCKCHAIN EXPLORER */
+  .chain-container {
+    display: flex; flex-direction: column; gap: 16px;
+  }
+
+  .block-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+
+  .block-card:hover { border-color: rgba(0,212,255,0.3); }
+
+  .block-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 16px 20px;
+    background: rgba(255,255,255,0.02);
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .block-num {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--accent);
+    display: flex; align-items: center; gap: 8px;
+  }
+
+  .block-num span {
+    background: rgba(0,212,255,0.1);
+    border: 1px solid rgba(0,212,255,0.2);
+    padding: 2px 8px;
+    border-radius: 4px;
+  }
+
+  .block-body {
+    padding: 16px 20px;
+    display: none;
+    border-top: 1px solid var(--border);
+  }
+
+  .block-body.open { display: block; }
+
+  .hash-display {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--accent3);
+    background: rgba(16,185,129,0.05);
+    border: 1px solid rgba(16,185,129,0.1);
+    padding: 8px 12px;
+    border-radius: 6px;
+    word-break: break-all;
+    margin: 4px 0 12px;
+  }
+
+  .field-label {
+    font-size: 10px;
+    font-family: var(--mono);
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 2px;
+  }
+
+  .block-data-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-top: 12px;
+  }
+
+  .block-field { display: flex; flex-direction: column; gap: 2px; }
+  .block-field-val { font-size: 13px; color: var(--text); }
+
+  /* CHAIN CONNECTOR */
+  .chain-arrow {
+    display: flex; justify-content: center; align-items: center;
+    height: 24px; color: var(--muted); font-size: 18px;
+  }
+
+  /* SEARCH */
+  .search-bar {
+    display: flex; gap: 12px; margin-bottom: 24px;
+  }
+
+  .search-bar input { flex: 1; }
+
+  /* TOAST */
+  #toast {
+    position: fixed; bottom: 24px; right: 24px;
+    padding: 14px 20px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    font-size: 13px;
+    font-family: var(--mono);
+    transform: translateY(100px);
+    opacity: 0;
+    transition: all 0.3s;
+    z-index: 999;
+    max-width: 340px;
+  }
+
+  #toast.show { transform: translateY(0); opacity: 1; }
+  #toast.success { border-color: var(--accent3); color: var(--accent3); }
+  #toast.error { border-color: var(--danger); color: var(--danger); }
+
+  /* LOADER */
+  .loader {
+    display: inline-block;
+    width: 14px; height: 14px;
+    border: 2px solid rgba(0,212,255,0.2);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    vertical-align: middle;
+    margin-right: 6px;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* EMPTY STATE */
+  .empty {
+    text-align: center; padding: 60px 20px;
+    color: var(--muted); font-family: var(--mono); font-size: 13px;
+  }
+
+  .empty-icon { font-size: 40px; margin-bottom: 12px; opacity: 0.3; }
+
+  /* VALIDATE RESULT */
+  .validate-result {
+    padding: 16px 20px;
+    border-radius: 10px;
+    font-family: var(--mono);
+    font-size: 14px;
+    margin-top: 16px;
+    display: none;
+  }
+
+  .validate-result.valid {
+    background: rgba(16,185,129,0.1);
+    border: 1px solid rgba(16,185,129,0.3);
+    color: var(--accent3);
+    display: block;
+  }
+
+  .validate-result.invalid {
+    background: rgba(239,68,68,0.1);
+    border: 1px solid rgba(239,68,68,0.3);
+    color: var(--danger);
+    display: block;
+  }
+
+  /* RESPONSIVE */
+  @media (max-width: 768px) {
+    .stats-row { grid-template-columns: 1fr 1fr; }
+    .form-grid { grid-template-columns: 1fr; }
+    .block-data-grid { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="container">
+    <div class="header-inner">
+      <div class="logo">
+        <div class="logo-icon">⛓</div>
+        <div>
+          <div class="logo-text">BLOCKCHAIN_SRMS</div>
+          <div class="logo-sub">Student Record Management System</div>
+        </div>
+      </div>
+      <div id="serverStatus" class="status-badge">
+        <div class="status-dot"></div>
+        <span>CONNECTING...</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="container" style="padding-top:28px; padding-bottom:48px;">
+
+  <!-- STATS -->
+  <div class="stats-row" id="statsRow">
+    <div class="stat-card">
+      <div class="stat-label">Total Blocks</div>
+      <div class="stat-value" id="statBlocks">—</div>
+      <div class="stat-sub">Including genesis</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Students Enrolled</div>
+      <div class="stat-value" id="statStudents">—</div>
+      <div class="stat-sub">Active records</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Chain Integrity</div>
+      <div class="stat-value" id="statValid" style="font-size:20px;">—</div>
+      <div class="stat-sub" id="statValidSub">Verifying...</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Latest Hash</div>
+      <div class="stat-value" id="statHash" style="font-size:11px; font-family:var(--mono); color:var(--muted); word-break:break-all; line-height:1.4;">—</div>
+    </div>
+  </div>
+
+  <!-- TABS -->
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('add')">+ ADD STUDENT</button>
+    <button class="tab" onclick="switchTab('students')">STUDENTS</button>
+    <button class="tab" onclick="switchTab('chain')">BLOCKCHAIN EXPLORER</button>
+    <button class="tab" onclick="switchTab('verify')">VERIFY</button>
+  </div>
+
+  <!-- ADD STUDENT PANEL -->
+  <div class="panel active" id="panel-add">
+    <div class="form-grid" id="addForm">
+      <div class="form-group">
+        <label>Full Name</label>
+        <input type="text" id="f-name" placeholder="e.g. Gunturi Tharani" />
+      </div>
+      <div class="form-group">
+        <label>Roll Number</label>
+        <input type="text" id="f-roll" placeholder="e.g. 2411CS070018" />
+      </div>
+      <div class="form-group">
+        <label>Department</label>
+        <select id="f-dept">
+          <option value="">— Select Department —</option>
+          <option value="Blockchain Technology">Blockchain Technology</option>
+          <option value="Computer Science">Computer Science</option>
+          <option value="Information Technology">Information Technology</option>
+          <option value="Electronics & Communication">Electronics & Communication</option>
+          <option value="Electrical Engineering">Electrical Engineering</option>
+          <option value="Mechanical Engineering">Mechanical Engineering</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Email</label>
+        <input type="email" id="f-email" placeholder="student@university.edu" />
+      </div>
+      <div class="form-group">
+        <label>Year</label>
+        <select id="f-year">
+          <option value="1">1st Year</option>
+          <option value="2" selected>2nd Year</option>
+          <option value="3">3rd Year</option>
+          <option value="4">4th Year</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Semester</label>
+        <select id="f-sem">
+          <option value="1">Semester 1</option>
+          <option value="2" selected>Semester 2</option>
+          <option value="3">Semester 3</option>
+          <option value="4">Semester 4</option>
+          <option value="5">Semester 5</option>
+          <option value="6">Semester 6</option>
+          <option value="7">Semester 7</option>
+          <option value="8">Semester 8</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Attendance (%)</label>
+        <input type="number" id="f-attendance" placeholder="85" min="0" max="100" step="0.1" />
+      </div>
+      <div class="form-group">
+        <label>Certificates (comma-separated)</label>
+        <input type="text" id="f-certs" placeholder="Python Cert, AWS Cert" />
+      </div>
+
+      <!-- GRADES -->
+      <div class="form-group full">
+        <label>Grades</label>
+        <div class="grades-container" id="gradesContainer"></div>
+        <button class="btn btn-ghost btn-sm" onclick="addGradeRow()" style="margin-top:8px; align-self:flex-start;">+ Add Subject</button>
+      </div>
+
+      <div class="form-actions">
+        <button class="btn btn-ghost" onclick="resetForm()">RESET</button>
+        <button class="btn btn-primary" id="submitBtn" onclick="submitStudent()">RECORD ON CHAIN ⛓</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- STUDENTS PANEL -->
+  <div class="panel" id="panel-students">
+    <div class="search-bar">
+      <input type="text" id="searchInput" placeholder="Search by name, roll number, department..." oninput="filterStudents()" />
+      <button class="btn btn-ghost" onclick="loadStudents()">↺ REFRESH</button>
+    </div>
+    <div class="table-wrap">
+      <div class="table-header">
+        <div class="table-title">ENROLLED STUDENTS</div>
+        <div style="font-size:12px; color:var(--muted); font-family:var(--mono);" id="studentCount">Loading...</div>
+      </div>
+      <div id="studentsTableBody">
+        <div class="empty"><div class="empty-icon">🎓</div>No students recorded yet.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BLOCKCHAIN EXPLORER PANEL -->
+  <div class="panel" id="panel-chain">
+    <div style="display:flex; justify-content:flex-end; margin-bottom:16px;">
+      <button class="btn btn-ghost" onclick="loadChain()">↺ REFRESH CHAIN</button>
+    </div>
+    <div class="chain-container" id="chainContainer">
+      <div class="empty"><div class="empty-icon">⛓</div>Loading blockchain...</div>
+    </div>
+  </div>
+
+  <!-- VERIFY PANEL -->
+  <div class="panel" id="panel-verify">
+    <div style="background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:28px; max-width:600px;">
+      <div style="font-family:var(--mono); color:var(--accent); margin-bottom:8px; font-size:13px;">CHAIN INTEGRITY VALIDATOR</div>
+      <p style="color:var(--muted); font-size:14px; margin-bottom:20px;">Verify the cryptographic integrity of the entire blockchain. Each block's hash is recomputed and compared.</p>
+      <button class="btn btn-primary" onclick="validateChain()">RUN VALIDATION</button>
+      <div id="validateResult" class="validate-result"></div>
+
+      <div style="margin-top:32px; border-top:1px solid var(--border); padding-top:24px;">
+        <div style="font-family:var(--mono); color:var(--accent); margin-bottom:12px; font-size:13px;">LOOKUP STUDENT BY ID</div>
+        <div style="display:flex; gap:12px;">
+          <input type="text" id="lookupId" placeholder="Enter Student UUID..." />
+          <button class="btn btn-primary" onclick="lookupStudent()">LOOKUP</button>
+        </div>
+        <div id="lookupResult" style="margin-top:16px;"></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div id="toast"></div>
+
+<script>
+const API = 'http://127.0.0.1:8080';
+let allStudents = [];
+
+// ── TABS ─────────────────────────────────────────────────────────────────────
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach((t, i) => {
+    const names = ['add', 'students', 'chain', 'verify'];
+    t.classList.toggle('active', names[i] === name);
+  });
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.getElementById(`panel-${name}`).classList.add('active');
+  if (name === 'students') loadStudents();
+  if (name === 'chain') loadChain();
+}
+
+// ── TOAST ────────────────────────────────────────────────────────────────────
+function toast(msg, type = 'success') {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = `show ${type}`;
+  setTimeout(() => el.className = '', 3000);
+}
+
+// ── STATS ────────────────────────────────────────────────────────────────────
+async function loadStats() {
+  try {
+    const r = await fetch(`${API}/stats`);
+    const d = await r.json();
+    if (d.success) {
+      document.getElementById('statBlocks').textContent = d.data.total_blocks;
+      document.getElementById('statStudents').textContent = d.data.total_students;
+      document.getElementById('statValid').textContent = d.data.chain_valid ? '✓ VALID' : '✗ INVALID';
+      document.getElementById('statValid').style.color = d.data.chain_valid ? 'var(--accent3)' : 'var(--danger)';
+      document.getElementById('statValidSub').textContent = d.data.chain_valid ? 'Integrity verified' : 'Chain compromised!';
+      document.getElementById('statHash').textContent = d.data.latest_hash ? d.data.latest_hash.substring(0,20) + '...' : '—';
+      document.getElementById('serverStatus').innerHTML = `<div class="status-dot"></div><span>API ONLINE</span>`;
+      document.getElementById('serverStatus').style.background = 'rgba(16,185,129,0.1)';
+      document.getElementById('serverStatus').style.borderColor = 'rgba(16,185,129,0.3)';
+    }
+  } catch(e) {
+    document.getElementById('serverStatus').innerHTML = `<span>⚠ API OFFLINE — run: cargo run</span>`;
+    document.getElementById('serverStatus').style.background = 'rgba(239,68,68,0.1)';
+    document.getElementById('serverStatus').style.borderColor = 'rgba(239,68,68,0.3)';
+    document.getElementById('serverStatus').style.color = 'var(--danger)';
+  }
+}
+
+// ── GRADES ───────────────────────────────────────────────────────────────────
+function addGradeRow(subject='', marks='', grade='') {
+  const c = document.getElementById('gradesContainer');
+  const row = document.createElement('div');
+  row.className = 'grade-row';
+  row.innerHTML = `
+    <input type="text" placeholder="Subject name" value="${subject}" class="g-subject" />
+    <input type="number" placeholder="Marks" value="${marks}" min="0" max="100" step="0.1" class="g-marks" />
+    <input type="text" placeholder="Grade (A+)" value="${grade}" class="g-grade" maxlength="2" />
+    <button class="btn btn-danger" onclick="this.parentElement.remove()">✕</button>
+  `;
+  c.appendChild(row);
+}
+
+function getGrades() {
+  return [...document.querySelectorAll('.grade-row')].map(r => ({
+    subject: r.querySelector('.g-subject').value.trim(),
+    marks: parseFloat(r.querySelector('.g-marks').value) || 0,
+    grade: r.querySelector('.g-grade').value.trim(),
+  })).filter(g => g.subject);
+}
+
+// ── ADD STUDENT ──────────────────────────────────────────────────────────────
+async function submitStudent() {
+  const name = document.getElementById('f-name').value.trim();
+  const roll = document.getElementById('f-roll').value.trim();
+  const dept = document.getElementById('f-dept').value;
+  const email = document.getElementById('f-email').value.trim();
+  const year = parseInt(document.getElementById('f-year').value);
+  const sem = parseInt(document.getElementById('f-sem').value);
+  const att = parseFloat(document.getElementById('f-attendance').value) || 0;
+  const certsRaw = document.getElementById('f-certs').value;
+  const certs = certsRaw.split(',').map(c => c.trim()).filter(Boolean);
+  const grades = getGrades();
+
+  if (!name || !roll || !dept || !email) { toast('Please fill all required fields', 'error'); return; }
+
+  const btn = document.getElementById('submitBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="loader"></span>MINING BLOCK...';
+
+  try {
+    const r = await fetch(`${API}/students`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, roll_number: roll, department: dept, email, year, semester: sem, attendance: att, certificates: certs, grades })
+    });
+    const d = await r.json();
+    if (d.success) {
+      toast(`✓ Block #${d.data.index} mined! Student recorded on chain.`);
+      resetForm();
+      loadStats();
+    } else {
+      toast(d.message || 'Error', 'error');
+    }
+  } catch(e) {
+    toast('Cannot connect to Rust backend. Is it running?', 'error');
+  }
+  btn.disabled = false;
+  btn.innerHTML = 'RECORD ON CHAIN ⛓';
+}
+
+function resetForm() {
+  ['f-name','f-roll','f-email','f-attendance','f-certs'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('f-dept').value = '';
+  document.getElementById('gradesContainer').innerHTML = '';
+}
+
+// ── STUDENTS TABLE ───────────────────────────────────────────────────────────
+async function loadStudents() {
+  try {
+    const r = await fetch(`${API}/students`);
+    const d = await r.json();
+    allStudents = d.data || [];
+    renderStudents(allStudents);
+    document.getElementById('studentCount').textContent = `${allStudents.length} students`;
+  } catch(e) {
+    document.getElementById('studentsTableBody').innerHTML = '<div class="empty"><div class="empty-icon">⚠</div>Cannot reach backend</div>';
+  }
+}
+
+function filterStudents() {
+  const q = document.getElementById('searchInput').value.toLowerCase();
+  const filtered = allStudents.filter(s =>
+    s.name.toLowerCase().includes(q) ||
+    s.roll_number.toLowerCase().includes(q) ||
+    s.department.toLowerCase().includes(q) ||
+    s.email.toLowerCase().includes(q)
+  );
+  renderStudents(filtered);
+}
+
+function gradeColor(g) {
+  if (['A+','A','O'].includes(g)) return 'badge-green';
+  if (['B+','B'].includes(g)) return 'badge-blue';
+  if (['C','C+'].includes(g)) return 'badge-purple';
+  return 'badge-warn';
+}
+
+function renderStudents(students) {
+  const el = document.getElementById('studentsTableBody');
+  if (!students.length) {
+    el.innerHTML = '<div class="empty"><div class="empty-icon">🎓</div>No students found.</div>';
+    return;
+  }
+  const gradesHTML = (grades) => {
+    if (!grades.length) return '<span style="color:var(--muted)">—</span>';
+    return grades.slice(0,2).map(g => `<span class="badge ${gradeColor(g.grade)}" title="${g.subject}: ${g.marks}">${g.grade}</span>`).join(' ') +
+      (grades.length > 2 ? ` <span class="badge badge-blue">+${grades.length-2}</span>` : '');
+  };
+  el.innerHTML = `
+    <table>
+      <thead>
+        <tr>
+          <th>STUDENT</th>
+          <th>ROLL NO.</th>
+          <th>DEPT</th>
+          <th>YEAR/SEM</th>
+          <th>ATTENDANCE</th>
+          <th>GRADES</th>
+          <th>STUDENT ID</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${students.map(s => `
+          <tr>
+            <td>
+              <div style="font-weight:500;">${s.name}</div>
+              <div style="font-size:11px; color:var(--muted);">${s.email}</div>
+            </td>
+            <td><span class="hash-cell">${s.roll_number}</span></td>
+            <td><span class="badge badge-purple">${s.department.split(' ')[0].toUpperCase()}</span></td>
+            <td style="font-family:var(--mono); font-size:12px;">Y${s.year} / S${s.semester}</td>
+            <td>
+              <span class="badge ${s.attendance >= 75 ? 'badge-green' : 'badge-warn'}">${s.attendance.toFixed(1)}%</span>
+            </td>
+            <td>${gradesHTML(s.grades)}</td>
+            <td><span class="hash-cell">${s.student_id.substring(0,12)}...</span></td>
+          </tr>
+        `).join('')}
+      </tbody>
+    </table>`;
+}
+
+// ── CHAIN EXPLORER ────────────────────────────────────────────────────────────
+async function loadChain() {
+  const container = document.getElementById('chainContainer');
+  try {
+    const r = await fetch(`${API}/chain`);
+    const d = await r.json();
+    const chain = d.data || [];
+    if (!chain.length) { container.innerHTML = '<div class="empty">No blocks found.</div>'; return; }
+
+    container.innerHTML = chain.map((block, i) => `
+      <div>
+        <div class="block-card">
+          <div class="block-header" onclick="toggleBlock(${i})">
+            <div class="block-num">
+              <span>BLOCK #${block.index}</span>
+              ${block.index === 0 ? '<span class="badge badge-warn">GENESIS</span>' : `<span style="color:var(--muted); font-size:11px;">${block.data.name}</span>`}
+            </div>
+            <div style="display:flex; align-items:center; gap:12px;">
+              <span class="hash-cell">${block.hash.substring(0,16)}...</span>
+              <span style="color:var(--muted); font-size:18px;" id="arrow-${i}">▼</span>
+            </div>
+          </div>
+          <div class="block-body" id="body-${i}">
+            <div class="field-label">BLOCK HASH</div>
+            <div class="hash-display">${block.hash}</div>
+            <div class="field-label">PREVIOUS HASH</div>
+            <div class="hash-display" style="color:var(--muted);">${block.previous_hash}</div>
+            <div class="block-data-grid">
+              <div class="block-field">
+                <div class="field-label">STUDENT NAME</div>
+                <div class="block-field-val">${block.data.name}</div>
+              </div>
+              <div class="block-field">
+                <div class="field-label">ROLL NUMBER</div>
+                <div class="block-field-val" style="font-family:var(--mono)">${block.data.roll_number}</div>
+              </div>
+              <div class="block-field">
+                <div class="field-label">DEPARTMENT</div>
+                <div class="block-field-val">${block.data.department}</div>
+              </div>
+              <div class="block-field">
+                <div class="field-label">NONCE (POW)</div>
+                <div class="block-field-val" style="font-family:var(--mono); color:var(--accent)">${block.nonce}</div>
+              </div>
+              <div class="block-field">
+                <div class="field-label">TIMESTAMP</div>
+                <div class="block-field-val" style="font-family:var(--mono); font-size:11px">${new Date(block.timestamp * 1000).toLocaleString()}</div>
+              </div>
+              <div class="block-field">
+                <div class="field-label">ATTENDANCE</div>
+                <div class="block-field-val">${block.data.attendance}%</div>
+              </div>
+            </div>
+            ${block.data.grades.length ? `
+              <div style="margin-top:16px;">
+                <div class="field-label">GRADES</div>
+                <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:6px;">
+                  ${block.data.grades.map(g => `
+                    <div style="background:rgba(0,212,255,0.05); border:1px solid rgba(0,212,255,0.1); border-radius:6px; padding:6px 10px; font-size:12px;">
+                      <span style="color:var(--muted)">${g.subject}</span>
+                      <span style="color:var(--text); margin:0 6px;">${g.marks}</span>
+                      <span class="badge ${gradeColor(g.grade)}">${g.grade}</span>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            ` : ''}
+          </div>
+        </div>
+        ${i < chain.length - 1 ? '<div class="chain-arrow">↕</div>' : ''}
+      </div>
+    `).join('');
+  } catch(e) {
+    container.innerHTML = '<div class="empty"><div class="empty-icon">⚠</div>Cannot reach backend</div>';
+  }
+}
+
+function toggleBlock(i) {
+  const body = document.getElementById(`body-${i}`);
+  const arrow = document.getElementById(`arrow-${i}`);
+  const open = body.classList.toggle('open');
+  arrow.textContent = open ? '▲' : '▼';
+}
+
+// ── VALIDATE ─────────────────────────────────────────────────────────────────
+async function validateChain() {
+  const el = document.getElementById('validateResult');
+  el.className = 'validate-result';
+  el.textContent = 'Validating...';
+  el.style.display = 'block';
+  try {
+    const r = await fetch(`${API}/chain/validate`);
+    const d = await r.json();
+    el.className = `validate-result ${d.valid ? 'valid' : 'invalid'}`;
+    el.textContent = d.valid
+      ? '✓ BLOCKCHAIN VALID — All blocks hashes verified. No tampering detected.'
+      : '✗ BLOCKCHAIN COMPROMISED — Hash mismatch detected. Data may have been altered.';
+  } catch(e) {
+    el.className = 'validate-result invalid';
+    el.textContent = '⚠ Cannot connect to backend.';
+  }
+}
+
+async function lookupStudent() {
+  const id = document.getElementById('lookupId').value.trim();
+  if (!id) return;
+  const el = document.getElementById('lookupResult');
+  el.innerHTML = '<span class="loader"></span> Looking up...';
+  try {
+    const r = await fetch(`${API}/students/${id}`);
+    const d = await r.json();
+    if (d.success) {
+      const s = d.data.data;
+      el.innerHTML = `
+        <div style="background:var(--surface2); border:1px solid var(--border); border-radius:10px; padding:16px; font-size:13px;">
+          <div style="color:var(--accent3); font-family:var(--mono); margin-bottom:12px;">✓ STUDENT FOUND — Block #${d.data.index}</div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+            <div><span style="color:var(--muted); font-size:11px;">NAME</span><br>${s.name}</div>
+            <div><span style="color:var(--muted); font-size:11px;">ROLL</span><br><span style="font-family:var(--mono)">${s.roll_number}</span></div>
+            <div><span style="color:var(--muted); font-size:11px;">DEPT</span><br>${s.department}</div>
+            <div><span style="color:var(--muted); font-size:11px;">ATTENDANCE</span><br>${s.attendance}%</div>
+          </div>
+        </div>`;
+    } else {
+      el.innerHTML = `<div style="color:var(--danger); font-family:var(--mono); font-size:13px;">✗ Student not found</div>`;
+    }
+  } catch(e) {
+    el.innerHTML = `<div style="color:var(--danger); font-size:13px;">Cannot connect to backend.</div>`;
+  }
+}
+
+// ── INIT ──────────────────────────────────────────────────────────────────────
+addGradeRow('Data Structures', 88, 'A');
+addGradeRow('Blockchain Fundamentals', 92, 'A+');
+loadStats();
+setInterval(loadStats, 10000);
+</script>
+</body>
+</html>
